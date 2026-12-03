@@ -14,19 +14,44 @@
   8) графиктер салу (figures/ қалтасына сақталады).
 
 Іске қосу:  python optimization_model.py
+           (немесе Google Colab ұяшығына толық көшіріп, Run басу)
 Қажетті кітапханалар: numpy, scipy (>=1.9), matplotlib
+Орнату:     pip install numpy scipy matplotlib
 """
 import os
+import sys
+import warnings
 from fractions import Fraction
 
-import numpy as np
-from scipy.optimize import linprog, milp, LinearConstraint, Bounds
-import matplotlib
-matplotlib.use("Agg")                 # графиктерді экрансыз файлға сақтау
-import matplotlib.pyplot as plt
+# Қазақ әріптері консольде қатесіз шықсын (Windows үшін маңызды)
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 
+# Кітапханалар орнатылмаса — түсінікті хабар шығарып, тоқтау
+try:
+    import numpy as np
+    from scipy.optimize import linprog, milp, LinearConstraint, Bounds
+    import matplotlib.pyplot as plt
+except ImportError as err:
+    print("ҚАТЕ: қажетті кітапхана табылмады ->", err)
+    print("Шешімі: терминалда (cmd) мына команданы орындаңыз:")
+    print("    python -m pip install --upgrade numpy scipy matplotlib")
+    print("scipy нұсқасы 1.9 немесе одан жаңа болуы керек (milp функциясы үшін).")
+    if os.name == "nt" and sys.stdin and sys.stdin.isatty():
+        input("Шығу үшін Enter басыңыз...")
+    sys.exit(1)
+
+warnings.filterwarnings("ignore", message=".*non-interactive.*")
 plt.rcParams["font.family"] = "DejaVu Sans"   # қазақ әріптерін қолдайтын қаріп
-FIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures")
+
+# Графиктер сақталатын қалта: скрипт жанында, ал Colab/Jupyter-де ағымдағы қалтада
+try:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+except NameError:                     # Jupyter / Colab ұяшығында __file__ болмайды
+    BASE_DIR = os.getcwd()
+FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 # ---------------------------------------------------------------------------
@@ -216,7 +241,6 @@ if __name__ == "__main__":
     ax.set_title("1-сурет. Есептің графиктік шешімі")
     ax.legend(fontsize=8, loc="upper right"); ax.grid(alpha=0.3)
     fig.tight_layout(); fig.savefig(os.path.join(FIG_DIR, "fig1_feasible_region.png"), dpi=200)
-    plt.close(fig)
 
     # 5.2 Ресурстарды пайдалану (оптимум және бастапқы жоспар)
     fig, ax = plt.subplots(figsize=(8, 4.5))
@@ -230,7 +254,7 @@ if __name__ == "__main__":
     ax.set_ylabel("Ресурсты пайдалану, %"); ax.set_ylim(0, 115)
     ax.set_title("2-сурет. Ресурстардың пайдаланылу деңгейі")
     ax.legend(loc="lower right"); fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig2_resource_usage.png"), dpi=200); plt.close(fig)
+    fig.savefig(os.path.join(FIG_DIR, "fig2_resource_usage.png"), dpi=200)
 
     # 5.3 Сезімталдық: сценарийлер бойынша пайда
     fig, ax = plt.subplots(figsize=(9, 4.8))
@@ -243,7 +267,6 @@ if __name__ == "__main__":
     ax.set_xlabel("Максималды пайда Z, мың теңге/апта")
     ax.set_title("3-сурет. Ресурстар 10% және 20% артқандағы пайда")
     fig.tight_layout(); fig.savefig(os.path.join(FIG_DIR, "fig3_sensitivity.png"), dpi=200)
-    plt.close(fig)
 
     # 5.4 Параметрлік талдау Z(b_i)
     fig, ax = plt.subplots(figsize=(8, 4.8))
@@ -254,6 +277,14 @@ if __name__ == "__main__":
     ax.set_ylabel("Z_max, мың теңге/апта")
     ax.set_title("4-сурет. Бір ресурс қоры өзгергендегі максималды пайда")
     ax.legend(); ax.grid(alpha=0.3); fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig4_parametric.png"), dpi=200); plt.close(fig)
+    fig.savefig(os.path.join(FIG_DIR, "fig4_parametric.png"), dpi=200)
 
     print(f"\nГрафиктер сақталды: {FIG_DIR}")
+    print("Есептеу аяқталды. Графиктер терезесін жапсаңыз, бағдарлама аяқталады.")
+
+    # Графиктерді экранға шығару (Colab/Jupyter-де ұяшық астында көрінеді)
+    plt.show()
+
+    # Windows-та файлды екі рет басып ашқанда терезе бірден жабылмасын
+    if os.name == "nt" and sys.stdin and sys.stdin.isatty() and "idlelib" not in sys.modules:
+        input("\nШығу үшін Enter басыңыз...")
